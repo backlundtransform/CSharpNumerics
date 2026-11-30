@@ -1,7 +1,6 @@
 # Sannolikhetsklassificering & utvärdering — Roadmap
 
 > **Status 2026-11-30:** klar. Släppt som 4.5.0-preview.1 (2026-11-23) och stabil 4.5.0 (2026-11-30); används av CSharpNumerics.Engines 1.3 (`CandidateVetter`).
-> Flyttas till `docs/completed/` efter merge.
 
 ## Mål
 
