@@ -154,6 +154,38 @@ public class TimeSeriesAnalysisTests
         Assert.AreEqual(truePeriod, result.BestPeriod, 0.5);
     }
 
+    [TestMethod]
+    public void BLS_DipsOnly_IgnoresBrighteningAndFindsWeakerDip()
+    {
+        // A long brightening every 3 days (like the bright half of stellar variability) and a
+        // shorter transit every 7 days with a lower signal residue. Two-sided BLS locks on to the
+        // brightening; dips only finds the transit.
+        int n = 4000;
+        var rng = new Random(7);
+        double[] t = new double[n];
+        double[] y = new double[n];
+        for (int i = 0; i < n; i++)
+        {
+            t[i] = i * 0.01;
+            y[i] = 1.0 + 0.0002 * (rng.NextDouble() - 0.5);
+            if (((t[i] / 3.0) % 1.0) < 0.10) y[i] += 0.002;
+            if (((t[i] / 7.0) % 1.0) < 0.03) y[i] -= 0.003;
+        }
+
+        double[] periods = new double[600];
+        for (int i = 0; i < periods.Length; i++)
+            periods[i] = 2.0 + i * 0.01;
+
+        var twoSided = BoxFittingLeastSquares.Compute(new VectorN(t), new VectorN(y), new VectorN(periods));
+        var dips = BoxFittingLeastSquares.Compute(new VectorN(t), new VectorN(y), new VectorN(periods),
+            0.01, 0.15, 200, dipsOnly: true);
+
+        Assert.AreEqual(3.0, twoSided.BestPeriod, 0.05);
+        Assert.IsTrue(twoSided.BestDepth < 0, $"two-sided depth {twoSided.BestDepth}");
+        Assert.AreEqual(7.0, dips.BestPeriod, 0.05);
+        Assert.IsTrue(dips.BestDepth > 0, $"dips-only depth {dips.BestDepth}");
+    }
+
     // ──────────────────────────────────────────────────
     // Phase Folding
     // ──────────────────────────────────────────────────

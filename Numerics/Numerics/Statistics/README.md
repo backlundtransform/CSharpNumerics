@@ -445,7 +445,15 @@ double durFrac  = bls.BestDurationFraction;
 // Or supply explicit trial periods
 var trialPeriods = new VectorN(new[] { 3.0, 5.0, 7.0, 10.0 });
 BLSResult bls2 = BoxFittingLeastSquares.Compute(times, flux, trialPeriods);
+
+// Only dips: boxes brighter than the mean get no power (transit searches)
+BLSResult dips = BoxFittingLeastSquares.Compute(times, flux, trialPeriods,
+    minDurationFraction: 0.01, maxDurationFraction: 0.15, numBins: 200, dipsOnly: true);
 ```
+
+The signal residue is two-sided: a box above the mean scores as high as one below it, and
+`BestDepth` is then negative. For transits pass `dipsOnly: true`. Otherwise the bright half of
+stellar variability, left after its dips are masked, can outscore a weaker transit.
 
 ### Phase Folding
 

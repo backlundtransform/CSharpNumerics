@@ -25,6 +25,33 @@ public static class BoxFittingLeastSquares
         double minDurationFraction = 0.01,
         double maxDurationFraction = 0.15,
         int numBins = 200)
+        => Compute(times, values, periods, minDurationFraction, maxDurationFraction, numBins, dipsOnly: false);
+
+    /// <summary>
+    /// Search for periodic box-shaped signals, optionally only dips.
+    /// </summary>
+    /// <remarks>
+    /// The signal residue SR = |s| / sqrt(r · (n − r)) is the same for a box below the mean (a
+    /// transit) and one above it (a brightening). With <paramref name="dipsOnly"/> a box counts only
+    /// when its mean is below the overall mean, as in transit searches: otherwise the bright half of
+    /// stellar variability, left after its dips are masked, can be the strongest signal and hide a
+    /// weaker transit.
+    /// </remarks>
+    /// <param name="times">Observation times.</param>
+    /// <param name="values">Observed flux values.</param>
+    /// <param name="periods">Array of trial periods to test.</param>
+    /// <param name="minDurationFraction">Minimum box duration as a fraction of the period (e.g. 0.01).</param>
+    /// <param name="maxDurationFraction">Maximum box duration as a fraction of the period (e.g. 0.15).</param>
+    /// <param name="numBins">Number of phase bins for folding.</param>
+    /// <param name="dipsOnly">Only boxes below the mean count; brighter boxes get SR 0.</param>
+    public static BLSResult Compute(
+        VectorN times,
+        VectorN values,
+        VectorN periods,
+        double minDurationFraction,
+        double maxDurationFraction,
+        int numBins,
+        bool dipsOnly)
     {
         if (times.Length != values.Length)
             throw new ArgumentException("times and values must have the same length.");
@@ -90,7 +117,7 @@ public static class BoxFittingLeastSquares
                     r += binCount[b];
                 }
 
-                double srVal = ComputeSR(s, r, n, yMean);
+                double srVal = ComputeSR(s, r, n, yMean, dipsOnly);
                 if (srVal > periodBestSR)
                 {
                     periodBestSR = srVal;
@@ -109,7 +136,7 @@ public static class BoxFittingLeastSquares
                     s += binSum[addIdx];
                     r += binCount[addIdx];
 
-                    srVal = ComputeSR(s, r, n, yMean);
+                    srVal = ComputeSR(s, r, n, yMean, dipsOnly);
                     if (srVal > periodBestSR)
                     {
                         periodBestSR = srVal;
@@ -190,10 +217,11 @@ public static class BoxFittingLeastSquares
     /// Compute Signal Residue: SR = sqrt(s² / (r · (n - r)))
     /// where s = in-transit sum minus r·mean, r = in-transit count, n = total.
     /// </summary>
-    private static double ComputeSR(double s, int r, int n, double mean)
+    private static double ComputeSR(double s, int r, int n, double mean, bool dipsOnly)
     {
         if (r <= 0 || r >= n) return 0;
         double sAdj = s - r * mean;
+        if (dipsOnly && sAdj >= 0) return 0;
         return Math.Sqrt((sAdj * sAdj) / ((double)r * (n - r)));
     }
 }
